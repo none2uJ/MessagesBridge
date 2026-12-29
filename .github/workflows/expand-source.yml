@@ -1,0 +1,49 @@
+name: Expand source archive
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "MessagesBridge-source-v0_18_2.zip"
+      - ".github/workflows/expand-source.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  expand:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: true
+
+      - name: Extract the complete source tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="MessagesBridge-source-v0_18_2.zip"
+          test -f "$archive"
+          work="$(mktemp -d)"
+          unzip -q "$archive" -d "$work"
+
+          # Keep this repository's full README and license. Preserve the
+          # archive's original README separately, then copy every other file
+          # to the repository root with the archive's exact directory layout.
+          mkdir -p docs
+          install -m 644 "$work/README.md" docs/SOURCE-ARCHIVE-README.md
+          rsync -a --exclude='README.md' "$work/" ./
+
+          git add .cargo src assets Cargo.toml Cargo.lock build.rs open.nsi patch_exe.py setup.nsi docs/SOURCE-ARCHIVE-README.md
+          if git diff --cached --quiet; then
+            echo "The source archive is already unpacked."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "build: unpack complete v0.18.2 source tree"
+            git push origin HEAD:main
+          fi
