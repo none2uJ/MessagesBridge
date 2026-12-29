@@ -1,16 +1,14 @@
 <div align="center">
 
-# MessagesBridge
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/h-title-dark.png"><img src="docs/media/h-title-light.png" width="374" alt="MessagesBridge"></picture></p>
 
-## Your iPhone’s texts. On your PC.
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/h-tagline-dark.png"><img src="docs/media/h-tagline-light.png" width="423" alt="Your iPhone’s texts. On your PC."></picture></p>
 
 Read them, answer them, and keep the conversation going<br>without reaching for your phone.
 
 [Watch the film](docs/media/Messages-demo.mp4) · [Releases](https://github.com/none2uJ/iMessage4Windows/releases) · [Report an issue](https://github.com/none2uJ/iMessage4Windows/issues)
 
-<!-- To get a video player here: edit this file on github.com, delete the line below,
-     and drag docs/media/Messages-demo.mp4 from your computer into this spot. -->
-<a href="docs/media/Messages-demo.mp4"><img src="docs/media/poster.png" width="100%" alt="Watch the MessagesBridge demo"></a>
+<a href="docs/media/Messages-demo.mp4"><img src="docs/media/demo.webp" width="100%" alt="MessagesBridge demo, animated. Select to watch with sound."></a>
 
 </div>
 
@@ -18,19 +16,19 @@ Read them, answer them, and keep the conversation going<br>without reaching for 
 
 <div align="center">
 
-## Conversation, front and center.
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/h-conversation-dark.png"><img src="docs/media/h-conversation-light.png" width="453" alt="Conversation, front and center."></picture></p>
 
 Your chats on the left. The one you’re in on the right.<br>Type a reply on a real keyboard and press Return.
 
 <img src="docs/media/conversation.png" width="85%" alt="A conversation with the chat list beside it">
 
-## Everyone, one click away.
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/h-everyone-dark.png"><img src="docs/media/h-everyone-light.png" width="373" alt="Everyone, one click away."></picture></p>
 
 Select a name to see contact details, silence alerts,<br>or place a call through your iPhone.
 
 <img src="docs/media/contact-info.png" width="85%" alt="Contact info page for a demo contact">
 
-## Keep favorites close.
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/h-favorites-dark.png"><img src="docs/media/h-favorites-light.png" width="307" alt="Keep favorites close."></picture></p>
 
 Pin the people you talk to most. They stay at the top.
 
