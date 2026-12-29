@@ -52,9 +52,11 @@ The installer downloads a pinned revision of iPhone Bridge rather than an arbitr
 
 ## Installation and first connection
 
-### Installer
+### Source files and installer
 
-The source archive contains the installer scripts, but this GitHub repository currently publishes the source archive only; it does **not** contain a ready-to-run `MessagesSetup.exe` release. When a compiled installer is published, use the matching installer from the repository's Releases page.
+The complete v0.18.2 source tree is unpacked directly into this repository. You can browse `src/`, `assets/`, `Cargo.toml`, `Cargo.lock`, and the packaging scripts on GitHub; **you do not need to download or extract the ZIP to build from source**. `MessagesBridge-source-v0_18_2.zip` remains in the repository as an optional original archive snapshot, and its original README is preserved at [`docs/SOURCE-ARCHIVE-README.md`](docs/SOURCE-ARCHIVE-README.md).
+
+This repository contains the installer definitions and source code, but it does **not** currently contain a ready-to-run `MessagesSetup.exe` release. Build the binaries and package them as described below, or check the repository's Releases page for a compiled release when one is published.
 
 The intended installer/package outputs are:
 
@@ -75,7 +77,7 @@ The intended installer/package outputs are:
 
 ## Building from source
 
-The archive is a Cargo project configured for the `x86_64-pc-windows-gnu` target. You need:
+Run these commands from the repository root. The source files are already present in the main branch; there is no separate extraction step. The Cargo project is configured for the `x86_64-pc-windows-gnu` target. You need:
 
 - Rust and Cargo (`rustup` is recommended).
 - The `x86_64-pc-windows-gnu` Rust target.
@@ -91,7 +93,7 @@ cargo build --release
 
 The repository's `.cargo/config.toml` selects `x86_64-pc-windows-gnu` and its MinGW linker. The build script invokes `windres`; if your resource compiler is not found automatically, set `WINDRES` to its executable path before building.
 
-The Cargo build creates the native host. **Creating the complete installer is a separate packaging step.** `setup.nsi` expects the packaged files in `dist\\` (`MessagesBridge.exe`, `Messages.exe`, and `WebView2Loader.dll`) and requires the NSIS compiler (`makensis`). The `open.nsi` script builds the launcher/repair helper. `patch_exe.py` is an alternate executable-patching path and expects an original executable and matching `original-source` files; those inputs are not included in the source ZIP by themselves.
+The Cargo build creates the native host at `target/x86_64-pc-windows-gnu/release/MessagesBridge.exe`. The WebView2 loader DLL is produced under Cargo's `build/webview2-com-sys-*/out/x64` directory; copy `WebView2Loader.dll` beside `MessagesBridge.exe` when assembling the app. **Creating the complete installer is a separate packaging step.** `setup.nsi` expects `dist/MessagesBridge.exe`, `dist/Messages.exe`, and `dist/WebView2Loader.dll`, and requires the NSIS compiler (`makensis`). `open.nsi` builds the `dist/Messages.exe` launcher/repair helper. After placing the two executables and the WebView2 loader in `dist/`, run `makensis setup.nsi` to create `MessagesSetup.exe`. `patch_exe.py` is an alternate executable-patching path and expects an original executable and matching `original-source` files; those inputs are not included in the source archive by themselves.
 
 ## What it does not support
 
