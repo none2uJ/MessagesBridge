@@ -1,50 +1,59 @@
-<!--
-  MessagesBridge — project overview
-  GitHub renders README files with its own typography and styling.
--->
-
 <div align="center">
 
 # MessagesBridge
 
-**Your iPhone conversations, on your Windows desktop.**
+## Your iPhone’s texts. On your PC.
 
-An independent Windows companion for viewing conversations, messaging and accessing contacts through a nearby iPhone.
+Read them, answer them, and keep the conversation going<br>without reaching for your phone.
 
-[View source](https://github.com/none2uJ/iMessage4Windows) · [Releases](https://github.com/none2uJ/iMessage4Windows/releases) · [Report an issue](https://github.com/none2uJ/iMessage4Windows/issues)
+[Watch the film](docs/media/Messages-demo.mp4) · [Releases](https://github.com/none2uJ/iMessage4Windows/releases) · [Report an issue](https://github.com/none2uJ/iMessage4Windows/issues)
+
+<!-- To get a video player here: edit this file on github.com, delete the line below,
+     and drag docs/media/Messages-demo.mp4 from your computer into this spot. -->
+<a href="docs/media/Messages-demo.mp4"><img src="docs/media/poster.png" width="100%" alt="Watch the MessagesBridge demo"></a>
 
 </div>
 
 ---
 
-MessagesBridge brings a focused, desktop-first Messages experience to Windows. It connects to an iPhone through the Bluetooth services exposed by iOS and the upstream [iPhone Bridge](https://github.com/geographerj/iphone-bridge) project.
+<div align="center">
 
-It is an independent project created by **none2uJ**, with Claude used as an AI development assistant during parts of development. MessagesBridge is not made by Apple and does not connect to Apple's private iMessage or iCloud infrastructure. Its capabilities are determined by the Bluetooth bridge underneath it.
+## Conversation, front and center.
 
-## The experience
+Your chats on the left. The one you’re in on the right.<br>Type a reply on a real keyboard and press Return.
 
-MessagesBridge is designed to feel at home on the Windows desktop: a dedicated app window, a guided connection flow, a conversation list, message composition, contact details and available call actions.
+<img src="docs/media/conversation.png" width="85%" alt="A conversation with the chat list beside it">
 
-| Conversations | Messaging | Contacts |
-| --- | --- | --- |
-| Browse conversations made available by the connected iPhone. | Compose and send supported text messages while connected. | Search contacts, view details and use available call actions. |
+## Everyone, one click away.
 
-Additional capabilities include emoji search and insertion, reconnection handling, and local access to conversations already saved by the bridge when the iPhone is disconnected.
+Select a name to see contact details, silence alerts,<br>or place a call through your iPhone.
 
-> **Preview media:** The latest product walkthrough is being prepared for the repository. No screenshot or video links are shown here until the corresponding media files are actually committed, so the front page does not display broken images.
+<img src="docs/media/contact-info.png" width="85%" alt="Contact info page for a demo contact">
 
-## Capabilities and boundaries
+## Keep favorites close.
 
-| Feature | What to expect |
-| --- | --- |
-| Setup | Guided pairing and connection flow. |
-| Conversations | Browse available conversations and switch between chats. |
-| Messaging | Send supported text messages while connected. |
-| Contacts | Search contacts, view details and access available call actions. |
-| Emoji | Search for and insert emoji in the composer. |
-| Offline access | Read conversations already saved locally. Sending and calling require an active connection. |
+Pin the people you talk to most. They stay at the top.
 
-MessagesBridge is not a full iMessage implementation. It does not promise complete iPhone history synchronization or support for every Apple Messages feature.
+<img src="docs/media/pins.png" width="85%" alt="Three pinned conversations above the chat list">
+
+</div>
+
+| Start something new. | Say it with emoji. | Make the call. |
+| :---: | :---: | :---: |
+| <img src="docs/media/contacts.png" alt="Contacts list in a new message"> | <img src="docs/media/emoji.png" alt="Emoji search"> | <img src="docs/media/call.png" alt="Call bar while calling a demo contact"> |
+| Pick anyone from your iPhone’s contacts. | Search by word and find the right one. | Calls start on your PC and run through your iPhone. |
+
+<div align="center"><sub>Screens show demo contacts and messages.</sub></div>
+
+## Also included
+
+- **Search.** Find people and conversations as you type.
+- **Recently Deleted.** Remove a conversation, and recover it if you change your mind.
+- **Offline reading.** Saved conversations stay readable when your iPhone is away. Sending and calling wait until it’s back.
+
+## The fine print, up front.
+
+MessagesBridge is an independent project by **none2uJ**, with Claude used as an AI development assistant during parts of development. It is not made by Apple and does not connect to Apple’s iMessage or iCloud servers. It talks to a nearby iPhone over Bluetooth, using the upstream [iPhone Bridge](https://github.com/geographerj/iphone-bridge) project, so what it can do depends on what that connection allows. It is not a full iMessage implementation and does not sync your complete iPhone history. See [Known limitations](#known-limitations).
 
 ## How it works
 
