@@ -1,9 +1,11 @@
 // Feeds the Messages screen from iPhone Bridge. The screen itself is unchanged.
 (()=>{
+// tells the window the page started; without this it loads the page again
+window.ipc&&window.ipc.postMessage("ready");
 const hp=new URLSearchParams(location.hash.slice(1));
 if(hp.get("t"))sessionStorage.setItem("t",hp.get("t"));
 const TOKEN=sessionStorage.getItem("t")||"";
-async function api(path,body){const r=await fetch(path,{method:body?"POST":"GET",headers:{"X-Bridge-Token":TOKEN,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
+async function api(path,body,limit){const r=await fetch(path,{signal:limit?AbortSignal.timeout(limit):undefined,method:body?"POST":"GET",headers:{"X-Bridge-Token":TOKEN,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
  const j=await r.json();if(!r.ok){const e=new Error(j.confirm||j.error||r.statusText);e.confirm=r.status===409;throw e}return j}
 const norm=n=>{const d=(n||"").replace(/\D/g,"");return (d.length===11&&d[0]==="1"?d.slice(1):d)||n};
 const nums=new Map,read=new Map;let contacts=[],busy=null,again=false,online=null;
@@ -59,7 +61,7 @@ function watchCall(){clearInterval(watching);let quiet=0;watching=setInterval(as
 async function dial(title,name){if(offline)return alertBar("Your iPhone is not connected.");const n=nums.get(title);if(!n||!confirm("Call "+name+" through the iPhone?"))return;
  const body={number:n.number,name};
  try{try{await api("/api/dial",body)}catch(e){if(!e.confirm)throw e;if(!confirm(e.message))return;await api("/api/dial",{...body,confirm:true})}
-  alertBar("Calling "+name+"…");watchCall()}
+  alertBar("Calling "+name+"…",true);watchCall()}
  catch(e){alertBar("Couldn’t call. "+e.message)}}
 window.bridge={state,set:setState,dial,number:t=>nums.get(t)?.number,contacts:()=>contacts,title:titleFor,postMessage(s){const m=JSON.parse(s);
  if(["drag","size","close","min","max","bt"].includes(m.t))window.ipc&&window.ipc.postMessage(m.t);else if(m.t==="open")refresh();else if(m.t==="send")send(m.chat,m.text)}};
@@ -88,11 +90,13 @@ async function syncContacts(){
  catch(e){console.error(e);run.cancel();bar.querySelector("span").textContent="Couldn’t sync contacts. Check Sync Contacts on your iPhone.";bar.querySelector("i").remove();await wait(4500)}
  bar.remove()}
 (async()=>{
+ // whatever happens, the screen is shown
+ if(localStorage.signedInV8)setTimeout(()=>document.getElementById("boot")?.remove(),9000);
  // the very first time: no messages are loaded until the person has signed in
  const signIn=!localStorage.signedInV8;
  if(signIn)await window.showSetup(api);
  else{ // later: give the iPhone a few seconds to connect, and only if it does not, ask before showing saved chats
-  let s={};for(const until=Date.now()+8000;;){try{s=await api("/api/status")}catch(e){}
+  let s={};for(const until=Date.now()+8000;;){try{s=await api("/api/status",null,3000)}catch(e){}
    if(linked(s)||s.paired===false||Date.now()>until)break;await new Promise(r=>setTimeout(r,500))}
   if(!linked(s)){setOffline(true);await window.showSetup(api,true);dismissed=true}
   document.getElementById("boot")?.remove()}

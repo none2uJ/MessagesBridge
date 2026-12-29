@@ -109,7 +109,7 @@ pub fn apply(launcher: &str, server: &str, _index: &str, screen: &str, exe: &str
         server = once(&server, "web.get(\"/\", index),", "web.get(\"/\", index), web.post(\"/api/quit\", api_quit),", "routes")?;
     }
 
-    let server = late_texts(rename(&server))?;
+    let server = pictures(late_texts(rename(&server))?)?;
 
     Ok(Files { launcher, server, index: screen.to_string() })
 }
@@ -127,6 +127,68 @@ fn late_texts(mut server: String) -> Result<String, String> {
         )?;
     }
     Ok(server)
+}
+
+const PHOTO_FOR: &str = r#"# messages-photo
+def photo_for(number):
+    """The contact's picture as synced from the iPhone, or None."""
+    try:
+        key = phone.norm(number)
+        for c in json.loads(phone.CONTACTS_FILE.read_text(encoding="utf-8")):
+            if c.get("photo") and any(phone.norm(p["number"]) == key for p in c["phones"]):
+                f = phone.PHOTOS / f"{c['photo']}.jpg"
+                if f.exists():
+                    return str(f)
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return None
+
+
+def notify_text(number, body):
+    try:
+        toast.show(name_for(number), body[:300], buttons=[("Open", "open:" + number)],
+                   reply_arg="reply:" + number, on_action=toast_action, picture=photo_for(number))
+    except Exception as e:
+        print("notification failed:", repr(e))
+
+
+"#;
+
+/// Pop-ups name the sender, show the text and carry the contact's picture.
+fn pictures(mut server: String) -> Result<String, String> {
+    if !server.contains("# messages-photo") {
+        let start = server.find("def notify_text(").ok_or_else(|| changed("text pop-up"))?;
+        let end = start + server[start..].find("def notify_call(").ok_or_else(|| changed("call pop-up"))?;
+        server.replace_range(start..end, PHOTO_FOR);
+        server = once(&server, "on_action=toast_action, group=\"call\")", "on_action=toast_action, group=\"call\", picture=photo_for(number))", "call picture")?;
+    }
+    Ok(server)
+}
+
+const LOGO: &str = r#"# messages-photo: the contact's picture in a circle, else the Messages icon
+FALLBACK = Path(__file__).parent / "static" / "messages.png"
+
+
+def _logo(picture):
+    crop = ' hint-crop="circle"' if picture else ""
+    return f'<image placement="appLogoOverride"{crop} src={quoteattr(str(picture or FALLBACK))}/>'
+
+
+def _show("#;
+
+fn toast_pictures(mut text: String) -> Result<String, String> {
+    if !text.contains("# messages-photo") {
+        for (old, new) in [
+            ("group=\"msg\"):\n    args = (title, body, buttons, reply_arg, on_action, group)", "group=\"msg\", picture=None):\n    args = (title, body, buttons, reply_arg, on_action, group, picture)"),
+            ("def _show(title, body=\"\", buttons=(), reply_arg=None, on_action=None, group=\"msg\"):", "def _show(title, body=\"\", buttons=(), reply_arg=None, on_action=None, group=\"msg\", picture=None):"),
+            ("<text>{escape(body)}</text></binding>", "<text>{escape(body)}</text>{_logo(picture)}</binding>"),
+            ("str(appicon.path(\"png\"))", "str(Path(__file__).parent / \"static\" / \"messages.png\")"),
+            ("def _show(", LOGO),
+        ] {
+            text = once(&text, old, new, "pop-up picture")?;
+        }
+    }
+    Ok(text)
 }
 
 const QUEUE: &str = r#"# messages-ding: one pop-up at a time, each with the Messages sound
@@ -171,7 +233,7 @@ pub fn toast(text: &str) -> Result<String, String> {
             "pop-up sound",
         )?;
     }
-    Ok(text)
+    toast_pictures(text)
 }
 
 #[cfg(test)]

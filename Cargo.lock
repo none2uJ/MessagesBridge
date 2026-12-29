@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "MessagesBridge"
-version = "0.18.7"
+version = "0.18.13"
 dependencies = [
  "tao",
  "windows-sys 0.59.0",

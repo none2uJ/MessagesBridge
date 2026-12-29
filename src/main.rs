@@ -28,6 +28,7 @@ use windows_sys::Win32::{
 };
 use wry::{WebContext, WebViewBuilder};
 
+const ICON: &[u8] = include_bytes!("../assets/messages.png");
 const DING: &[u8] = include_bytes!("../assets/ding.wav");
 const PAGE: &str = include_str!(concat!(env!("OUT_DIR"), "/messages.html"));
 const ORIGIN: &str = "http://127.0.0.1:8791/";
@@ -132,6 +133,7 @@ fn set_up(app: &Path) -> Result<(), String> {
         fs::write(app.join("toast.py"), &new_popups).map_err(|e| format!("toast.py: {e}"))?;
     }
     fs::write(app.join("static/ding.wav"), DING).map_err(|e| format!("ding.wav: {e}"))?;
+    fs::write(app.join("static/messages.png"), ICON).map_err(|e| format!("messages.png: {e}"))?;
     remove_shortcuts();
     if code_changed {
         win::stop_listener(8791); // restarted below with the new files
@@ -273,7 +275,7 @@ fn run() -> Result<(), String> {
 
     let proxy = events.create_proxy();
     let mut context = WebContext::new(Some(app.join("data").join("messages-rust")));
-    let _view = WebViewBuilder::new_with_web_context(&mut context)
+    let view = WebViewBuilder::new_with_web_context(&mut context)
         .with_initialization_script(&account())
         .with_url(&url)
         .with_background_color((253, 253, 253, 255))
@@ -286,9 +288,22 @@ fn run() -> Result<(), String> {
 
     note("window open");
     let _ = fs::remove_file(handle.with_file_name("messages-reopen.txt"));
+    let mut view = Some(view);
+    // a page that has not started by then is loaded again, at most twice
+    let (mut ready, mut retries, mut deadline) = (false, 0, Instant::now() + Duration::from_secs(8));
     events.run(move |event, _, flow| {
-        *flow = ControlFlow::Wait;
+        if !ready && retries < 2 && Instant::now() >= deadline {
+            retries += 1;
+            deadline = Instant::now() + Duration::from_secs(8);
+            note("the page did not start, loading it again");
+            if let Some(v) = &view {
+                // the query makes this a real load, not a jump within the same address
+                let _ = v.load_url(&url.replacen("/#", &format!("/?again={retries}#"), 1));
+            }
+        }
+        *flow = if ready || retries >= 2 { ControlFlow::Wait } else { ControlFlow::WaitUntil(deadline) };
         match event {
+            Event::UserEvent(what) if what == "ready" => ready = true,
             Event::UserEvent(what) if what == "drag" => {
                 let _ = window.drag_window();
             }
@@ -320,6 +335,8 @@ fn run() -> Result<(), String> {
         // iPhone Bridge keeps running, so texts and calls still pop up
         if *flow == ControlFlow::Exit {
             window.set_visible(false);
+            // close the web view properly, or the next window can come up blank
+            view.take();
         }
     });
 }
