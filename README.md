@@ -1,68 +1,77 @@
+<!--
+  MessagesBridge — project overview
+  GitHub renders README files with its own typography and styling.
+-->
+
+<div align="center">
+
 # MessagesBridge
 
-**Messages, contacts and calling from your Windows desktop — with your iPhone nearby.**
+**Your iPhone conversations, on your Windows desktop.**
 
-MessagesBridge is an independent Windows desktop client created by **none2uJ**, with Claude used as an AI development assistant during parts of development. It brings a focused, native-feeling Messages experience to Windows and connects to an iPhone through the Bluetooth services exposed by iOS and the upstream [iPhone Bridge](https://github.com/geographerj/iphone-bridge) project.
+An independent Windows companion for viewing conversations, messaging and accessing contacts through a nearby iPhone.
 
-MessagesBridge is not an Apple product, and it is not a replacement for Apple's private iMessage or iCloud infrastructure. Its capabilities are defined by the Bluetooth bridge underneath it. The limitations are documented below so you know exactly what to expect.
+[View source](https://github.com/none2uJ/iMessage4Windows) · [Releases](https://github.com/none2uJ/iMessage4Windows/releases) · [Report an issue](https://github.com/none2uJ/iMessage4Windows/issues)
+
+</div>
 
 ---
 
+MessagesBridge brings a focused, desktop-first Messages experience to Windows. It connects to an iPhone through the Bluetooth services exposed by iOS and the upstream [iPhone Bridge](https://github.com/geographerj/iphone-bridge) project.
+
+It is an independent project created by **none2uJ**, with Claude used as an AI development assistant during parts of development. MessagesBridge is not made by Apple and does not connect to Apple's private iMessage or iCloud infrastructure. Its capabilities are determined by the Bluetooth bridge underneath it.
+
 ## The experience
 
-MessagesBridge is designed around a simple idea: your conversations should feel at home on the Windows desktop.
+MessagesBridge is designed to feel at home on the Windows desktop: a dedicated app window, a guided connection flow, a conversation list, message composition, contact details and available call actions.
 
-- A dedicated Windows window with custom chrome and desktop controls.
-- A guided first-run experience for pairing and connecting an iPhone.
-- A conversation list, message view, contact search and message composer.
-- Contact details and available call actions.
-- Emoji search and insertion.
-- Local access to conversations already saved by the bridge when the iPhone is disconnected.
+| Conversations | Messaging | Contacts |
+| --- | --- | --- |
+| Browse conversations made available by the connected iPhone. | Compose and send supported text messages while connected. | Search contacts, view details and use available call actions. |
 
-> **Demo content:** Names, avatars and message text shown in product previews are sample content. Do not use real conversations or personal contact details in public screenshots.
+Additional capabilities include emoji search and insertion, reconnection handling, and local access to conversations already saved by the bridge when the iPhone is disconnected.
 
-## What it does
+> **Preview media:** The latest product walkthrough is being prepared for the repository. No screenshot or video links are shown here until the corresponding media files are actually committed, so the front page does not display broken images.
 
-| Area | Experience |
+## Capabilities and boundaries
+
+| Feature | What to expect |
 | --- | --- |
-| Setup | Guided connection and reconnection flow. |
+| Setup | Guided pairing and connection flow. |
 | Conversations | Browse available conversations and switch between chats. |
-| Search | Find available contacts and conversation data. |
-| Messaging | Compose and send supported text messages while connected. |
-| Contacts | View contact details and use available call actions. |
-| Emoji | Search and insert emoji from the composer. |
-| Offline | Read locally saved conversations while disconnected. Sending and calling require an active connection. |
+| Messaging | Send supported text messages while connected. |
+| Contacts | Search contacts, view details and access available call actions. |
+| Emoji | Search for and insert emoji in the composer. |
+| Offline access | Read conversations already saved locally. Sending and calling require an active connection. |
 
-The underlying iPhone Bridge project supplies the Bluetooth communication. MessagesBridge does not claim full iMessage synchronization, complete iPhone history access, or support for every Apple Messages feature.
+MessagesBridge is not a full iMessage implementation. It does not promise complete iPhone history synchronization or support for every Apple Messages feature.
 
-## Architecture
+## How it works
 
-MessagesBridge has three main layers:
+MessagesBridge is made up of three layers:
 
-1. **Windows host — Rust.** Creates the desktop window with [tao](https://github.com/tauri-apps/tao), hosts the interface with [wry](https://github.com/tauri-apps/wry), and uses Microsoft [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) to render the UI.
-2. **Interface — HTML, CSS and JavaScript.** The front end lives in `assets/screen.html`, `assets/setup.js` and `assets/adapter.js`. The build script combines these assets into the page loaded by the native host.
-3. **Device bridge — iPhone Bridge.** The app starts the upstream Python bridge and communicates with its local API at `127.0.0.1:8791`, using a per-run access token. The installer uses a pinned upstream revision recorded in `assets/install-bridge.ps1`.
+1. **Windows application — Rust.** Creates the desktop window with [tao](https://github.com/tauri-apps/tao), hosts the interface with [wry](https://github.com/tauri-apps/wry), and renders it using Microsoft [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/).
+2. **Interface — HTML, CSS and JavaScript.** The front end lives in `assets/screen.html`, `assets/setup.js` and `assets/adapter.js`. The build script combines these assets for the native host.
+3. **iPhone connection — iPhone Bridge.** The app starts the upstream Python bridge and communicates with its local API at `127.0.0.1:8791`, using a per-run access token. The installer uses a pinned upstream revision recorded in `assets/install-bridge.ps1`.
 
-This separation keeps the Windows presentation layer independent from the Bluetooth transport implementation.
+This keeps the Windows presentation layer separate from the Bluetooth transport.
 
 ## Requirements
 
 - Windows 11.
-- An iPhone with Bluetooth enabled.
+- An iPhone with Bluetooth enabled and nearby.
 - Bluetooth hardware and a working driver on the PC.
-- Microsoft Edge WebView2 Runtime. If it is missing, install the [Evergreen WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
+- Microsoft Edge WebView2 Runtime. Install the [Evergreen WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) if it is missing.
 - Internet access during initial setup to download the pinned iPhone Bridge source and install its Python dependencies.
 - Python 3.13 or 3.14. The setup script checks for these versions and can install Python 3.13 through `winget` when neither is registered for the current Windows user.
 
-## Installation and first connection
+## Installation
 
-### Get the app
+The repository currently contains the source code and installer definitions; it does **not** contain a ready-to-run `MessagesSetup.exe`. Check [Releases](https://github.com/none2uJ/iMessage4Windows/releases) for a packaged build when one is published.
 
-The repository contains the source code and installer definitions. It does **not** currently provide a ready-to-run `MessagesSetup.exe` binary. Check the [Releases](https://github.com/none2uJ/iMessage4Windows/releases) page for a packaged build when one is published.
+The full v0.18.2 source tree is already unpacked into the repository root. You can browse and build it directly without extracting a separate source ZIP. The original archive is retained as an optional snapshot, with its README at [docs/SOURCE-ARCHIVE-README.md](docs/SOURCE-ARCHIVE-README.md).
 
-The full v0.18.2 source tree is already unpacked into this repository. You can browse and build the project directly from GitHub; downloading and extracting the source ZIP is not required. The original archive remains available as an optional snapshot, and its README is preserved at [docs/SOURCE-ARCHIVE-README.md](docs/SOURCE-ARCHIVE-README.md).
-
-### Connect an iPhone
+### Connect your iPhone
 
 1. Pair the iPhone with your PC in **Windows Settings → Bluetooth & devices**.
 2. On the iPhone, open **Settings → Bluetooth**, select the paired PC and enable the available options for sharing notifications and syncing contacts/messages, if offered by your iOS version.
@@ -70,15 +79,15 @@ The full v0.18.2 source tree is already unpacked into this repository. You can b
 4. Open MessagesBridge and complete the connection flow.
 5. Select a conversation to view or reply.
 
-**Important:** Close Microsoft Phone Link's iPhone connection while using MessagesBridge. The iPhone's Bluetooth Message Access connection may be occupied by another client, preventing the bridge from connecting.
+**Connection note:** Close Microsoft Phone Link's iPhone connection while using MessagesBridge. The iPhone's Bluetooth Message Access connection may be occupied by another client, preventing the bridge from connecting.
 
 ## Build from source
 
-All source files are in the repository root. No separate ZIP extraction step is needed.
+All source files are in the repository root.
 
 ### Toolchain
 
-- Rust and Cargo (using [rustup](https://rustup.rs/) is recommended).
+- Rust and Cargo ([rustup](https://rustup.rs/) recommended).
 - The `x86_64-pc-windows-gnu` Rust target.
 - MinGW-w64, including `x86_64-w64-mingw32-gcc` and `x86_64-w64-mingw32-windres`.
 - NSIS, if you want to build the installer.
@@ -104,17 +113,17 @@ The WebView2 loader DLL is produced under Cargo's `build/webview2-com-sys-*/out/
 
 ### Package the installer
 
-Packaging is a separate step from compiling the Rust host.
+Packaging is separate from compiling the Rust host.
 
 - `open.nsi` builds the `dist/Messages.exe` launcher/repair helper.
 - `setup.nsi` expects `dist/MessagesBridge.exe`, `dist/Messages.exe` and `dist/WebView2Loader.dll`.
-- Install the NSIS compiler and run `makensis setup.nsi` from the repository root after placing the required files in `dist/`.
+- Install the NSIS compiler, place the required files in `dist/`, then run `makensis setup.nsi` from the repository root.
 
 The alternate `patch_exe.py` path expects an original executable and matching `original-source` files. Those inputs are not included in the source archive.
 
 ## Known limitations
 
-MessagesBridge inherits the capabilities and limitations of the Bluetooth-based iPhone Bridge layer. It is **not** a full iMessage implementation.
+MessagesBridge inherits the capabilities and limitations of the Bluetooth-based iPhone Bridge layer.
 
 - Group conversations are not supported by the upstream Bluetooth message path.
 - Image and other message attachments are not transferred as message attachments.
@@ -145,14 +154,14 @@ For transport-level details, see the [iPhone Bridge documentation](https://githu
 | Sending or calling is unavailable | Confirm the iPhone is connected. These actions are not available in offline mode. |
 | The bridge starts but the UI is unavailable | Check the iPhone Bridge logs under `%USERPROFILE%\\iPhoneBridge\\app\\data`. |
 
-## Repository map
+## Project structure
 
 | Path | Purpose |
 | --- | --- |
 | `src/main.rs` | Native window, WebView2 startup, bridge lifecycle, window events and logging. |
 | `src/win.rs` | Windows account information, registry access and listener/process helpers. |
 | `src/patch.rs` | Applies the Messages screen integration to the installed iPhone Bridge files. |
-| `assets/screen.html` | Main Messages interface and its styling and interaction logic. |
+| `assets/screen.html` | Main Messages interface, styling and interaction logic. |
 | `assets/setup.js` | First-run setup and reconnect flow. |
 | `assets/adapter.js` | Connects the page to iPhone Bridge's local API. |
 | `assets/install-bridge.ps1` | Downloads the pinned upstream bridge revision and installs its Python dependencies. |
@@ -161,7 +170,7 @@ For transport-level details, see the [iPhone Bridge documentation](https://githu
 | `open.nsi` | Launcher/repair helper build definition. |
 | `patch_exe.py` | Alternate patching script for an existing native executable. |
 
-## Support and contributions
+## Support
 
 For a useful bug report, include your Windows version, iOS version, Python version and a clear reproduction path. Before attaching diagnostics, redact phone numbers, contact names, message contents, access tokens and personal log data.
 
