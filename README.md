@@ -207,3 +207,5 @@ MessagesBridge is an independent community project. It is not affiliated with, e
 MessagesBridge's original code, design, documentation and media are protected by the custom [No-Repost License](LICENSE). You may download and use a personal copy and inspect the source, but you may **not repost, mirror, re-upload, re-host, redistribute, sell or present this project or its original materials as your own** without prior written permission from the author.
 
 This is a custom restrictive permission notice, not an OSI-approved open-source license. Third-party dependencies and upstream components remain subject to their own licenses and terms.
+
+https://youtu.be/d7gk0dy90os?si=tnozLsk85gC7CEal
