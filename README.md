@@ -18,10 +18,6 @@ The following frames are taken from the project's product showcase video. Names,
 | --- | --- |
 | ![Conversation view](docs/images/keyboard-reply.jpg) | ![Contact details](docs/images/contact-details.jpg) |
 
-| Offline access |
-| --- |
-| ![Offline screen](docs/images/offline-mode.jpg) |
-
 ## Highlights
 
 - **Native Windows window** — a frameless desktop window with custom window controls, resizing, minimize/maximize behavior, and the Messages app icon.
