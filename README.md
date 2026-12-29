@@ -40,10 +40,10 @@ The underlying iPhone Bridge project supplies the Bluetooth features. Its capabi
 MessagesBridge is made of three parts:
 
 1. **MessagesBridge (Rust)** creates the Windows window with [tao](https://github.com/tauri-apps/tao) and hosts the page using [wry](https://github.com/tauri-apps/wry) and Microsoft WebView2.
-2. **The Messages front end** is embedded from \`assets/screen.html\`, \`assets/setup.js\`, and \`assets/adapter.js\`. The build script joins these files into the page loaded by the app.
-3. **iPhone Bridge (Python)** handles the Bluetooth connection and the local API. MessagesBridge starts it in the background and connects to its loopback endpoint at \`127.0.0.1:8791\` using a per-run access token.
+2. **The Messages front end** is embedded from `assets/screen.html`, `assets/setup.js`, and `assets/adapter.js`. The build script joins these files into the page loaded by the app.
+3. **iPhone Bridge (Python)** handles the Bluetooth connection and the local API. MessagesBridge starts it in the background and connects to its loopback endpoint at `127.0.0.1:8791` using a per-run access token.
 
-The installer downloads a pinned revision of iPhone Bridge rather than an arbitrary moving branch. The pinned revision is recorded in \`assets/install-bridge.ps1\`.
+The installer downloads a pinned revision of iPhone Bridge rather than an arbitrary moving branch. The pinned revision is recorded in `assets/install-bridge.ps1`.
 
 ## Requirements
 
@@ -52,20 +52,20 @@ The installer downloads a pinned revision of iPhone Bridge rather than an arbitr
 - Bluetooth hardware and a working Bluetooth driver on the PC.
 - Microsoft Edge WebView2 Runtime. It is included with many Windows installations; install the [Evergreen WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) if it is missing.
 - Internet access during initial setup so the installer can download the pinned iPhone Bridge source and install its Python dependencies.
-- Python 3.13 or 3.14. The setup script looks for these versions and can install Python 3.13 through \`winget\` when neither is registered for the current Windows user.
+- Python 3.13 or 3.14. The setup script looks for these versions and can install Python 3.13 through `winget` when neither is registered for the current Windows user.
 
 ## Installation and first connection
 
 ### Installer
 
-The source archive contains the installer scripts, but this GitHub repository currently publishes the source archive only; it does **not** contain a ready-to-run \`MessagesSetup.exe\` release. When a compiled installer is published, use the matching installer from the repository's Releases page.
+The source archive contains the installer scripts, but this GitHub repository currently publishes the source archive only; it does **not** contain a ready-to-run `MessagesSetup.exe` release. When a compiled installer is published, use the matching installer from the repository's Releases page.
 
 The intended installer/package outputs are:
 
-- \`MessagesSetup.exe\` — installs MessagesBridge and sets up iPhone Bridge for the current Windows user.
-- \`Messages.exe\` — a small launcher/repair helper that checks the bridge installation before opening the native window.
-- \`MessagesBridge.exe\` — the Rust/WebView2 desktop host.
-- \`WebView2Loader.dll\` — keep this beside \`MessagesBridge.exe\`.
+- `MessagesSetup.exe` — installs MessagesBridge and sets up iPhone Bridge for the current Windows user.
+- `Messages.exe` — a small launcher/repair helper that checks the bridge installation before opening the native window.
+- `MessagesBridge.exe` — the Rust/WebView2 desktop host.
+- `WebView2Loader.dll` — keep this beside `MessagesBridge.exe`.
 
 ### Pair your iPhone
 
@@ -79,23 +79,23 @@ The intended installer/package outputs are:
 
 ## Building from source
 
-The archive is a Cargo project configured for the \`x86_64-pc-windows-gnu\` target. You need:
+The archive is a Cargo project configured for the `x86_64-pc-windows-gnu` target. You need:
 
-- Rust and Cargo (\`rustup\` is recommended).
-- The \`x86_64-pc-windows-gnu\` Rust target.
-- MinGW-w64, including \`x86_64-w64-mingw32-gcc\` and \`x86_64-w64-mingw32-windres\`.
-- Microsoft WebView2 support supplied by the \`wry\`/WebView2 dependencies at build/runtime.
+- Rust and Cargo (`rustup` is recommended).
+- The `x86_64-pc-windows-gnu` Rust target.
+- MinGW-w64, including `x86_64-w64-mingw32-gcc` and `x86_64-w64-mingw32-windres`.
+- Microsoft WebView2 support supplied by the `wry`/WebView2 dependencies at build/runtime.
 
 From the extracted source directory:
 
-\`\`\`powershell
+```powershell
 rustup target add x86_64-pc-windows-gnu
 cargo build --release
-\`\`\`
+```
 
-The repository's \`.cargo/config.toml\` selects \`x86_64-pc-windows-gnu\` and its MinGW linker. The build script invokes \`windres\`; if your resource compiler is not found automatically, set \`WINDRES\` to its executable path before building.
+The repository's `.cargo/config.toml` selects `x86_64-pc-windows-gnu` and its MinGW linker. The build script invokes `windres`; if your resource compiler is not found automatically, set `WINDRES` to its executable path before building.
 
-The Cargo build creates the native host. **Creating the complete installer is a separate packaging step.** \`setup.nsi\` expects the packaged files in \`dist\\\` (\`MessagesBridge.exe\`, \`Messages.exe\`, and \`WebView2Loader.dll\`) and requires the NSIS compiler (\`makensis\`). The \`open.nsi\` script builds the launcher/repair helper. \`patch_exe.py\` is an alternate executable-patching path and expects an original executable and matching \`original-source\` files; those inputs are not included in the source ZIP by themselves.
+The Cargo build creates the native host. **Creating the complete installer is a separate packaging step.** `setup.nsi` expects the packaged files in `dist\\` (`MessagesBridge.exe`, `Messages.exe`, and `WebView2Loader.dll`) and requires the NSIS compiler (`makensis`). The `open.nsi` script builds the launcher/repair helper. `patch_exe.py` is an alternate executable-patching path and expects an original executable and matching `original-source` files; those inputs are not included in the source ZIP by themselves.
 
 ## What it does not support
 
@@ -112,9 +112,9 @@ For a fuller description of the transport-level limitations, see the [iPhone Bri
 
 ## Privacy and local data
 
-- The Messages screen talks to iPhone Bridge through a local endpoint bound to \`127.0.0.1\`, not a public network interface.
+- The Messages screen talks to iPhone Bridge through a local endpoint bound to `127.0.0.1`, not a public network interface.
 - The app reads a per-run access token from the bridge's data folder and sends it with local API requests.
-- iPhone Bridge stores contacts, messages, settings, and logs under \`%USERPROFILE%\\iPhoneBridge\\app\\data\`. The upstream project documents that this data is stored **unencrypted**. Anyone with access to that Windows account's files may be able to read it.
+- iPhone Bridge stores contacts, messages, settings, and logs under `%USERPROFILE%\\iPhoneBridge\\app\\data`. The upstream project documents that this data is stored **unencrypted**. Anyone with access to that Windows account's files may be able to read it.
 - Initial setup requires internet access to fetch the pinned upstream source and install Python packages. This should not be confused with the local Bluetooth message transport.
 - The upstream bridge has an optional file-drop feature that can open a temporary HTTP endpoint on the local network when enabled. Review the [upstream privacy notes](https://github.com/geographerj/iphone-bridge) before using that feature.
 - Do not publish logs, database files, screenshots, or support bundles containing real message contents or contact details.
@@ -123,28 +123,28 @@ For a fuller description of the transport-level limitations, see the [iPhone Bri
 
 | Problem | What to check |
 | --- | --- |
-| The window does not open | Confirm WebView2 Runtime is installed. Check \`%USERPROFILE%\\MessagesBridge-start.log\`. |
-| Setup or repair fails | Check \`%USERPROFILE%\\MessagesSetup.log\`, internet access, \`winget\`, and Python 3.13/3.14 availability. |
+| The window does not open | Confirm WebView2 Runtime is installed. Check `%USERPROFILE%\\MessagesBridge-start.log`. |
+| Setup or repair fails | Check `%USERPROFILE%\\MessagesSetup.log`, internet access, `winget`, and Python 3.13/3.14 availability. |
 | iPhone does not connect | Re-check Windows Bluetooth pairing and the iPhone's Bluetooth device-sharing options. Keep the phone nearby. |
 | Messages are not updating | Close Phone Link's iPhone connection and reconnect the phone. |
 | Sending or calling is disabled | The app may be offline. Reconnect the iPhone first. |
-| Bridge starts but the UI is unavailable | Check the iPhone Bridge logs under \`%USERPROFILE%\\iPhoneBridge\\app\\data\`. |
+| Bridge starts but the UI is unavailable | Check the iPhone Bridge logs under `%USERPROFILE%\\iPhoneBridge\\app\\data`. |
 
 ## Source layout
 
 | Path | Purpose |
 | --- | --- |
-| \`src/main.rs\` | Native window, WebView2 startup, bridge process lifecycle, window events, and logging. |
-| \`src/win.rs\` | Windows account information, registry access, and listener/process helpers. |
-| \`src/patch.rs\` | Applies the Messages screen integration to the installed iPhone Bridge files. |
-| \`assets/screen.html\` | Main Messages interface and its styling/interaction logic. |
-| \`assets/setup.js\` | First-run setup and reconnect flow. |
-| \`assets/adapter.js\` | Connects the page to iPhone Bridge's local API. |
-| \`assets/install-bridge.ps1\` | Downloads the pinned upstream bridge revision and installs its Python dependencies. |
-| \`build.rs\` | Combines the front-end assets and embeds Windows resources. |
-| \`setup.nsi\` | NSIS installer definition. |
-| \`open.nsi\` | Builds the launcher/repair helper. |
-| \`patch_exe.py\` | Alternate patching script for an existing native executable. |
+| `src/main.rs` | Native window, WebView2 startup, bridge process lifecycle, window events, and logging. |
+| `src/win.rs` | Windows account information, registry access, and listener/process helpers. |
+| `src/patch.rs` | Applies the Messages screen integration to the installed iPhone Bridge files. |
+| `assets/screen.html` | Main Messages interface and its styling/interaction logic. |
+| `assets/setup.js` | First-run setup and reconnect flow. |
+| `assets/adapter.js` | Connects the page to iPhone Bridge's local API. |
+| `assets/install-bridge.ps1` | Downloads the pinned upstream bridge revision and installs its Python dependencies. |
+| `build.rs` | Combines the front-end assets and embeds Windows resources. |
+| `setup.nsi` | NSIS installer definition. |
+| `open.nsi` | Builds the launcher/repair helper. |
+| `patch_exe.py` | Alternate patching script for an existing native executable. |
 
 ## Reporting issues and contributing
 
