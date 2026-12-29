@@ -2,7 +2,7 @@
 
 **Your iPhone's texts, in a native Windows desktop window.**
 
-MessagesBridge is a Windows desktop front end for [iPhone Bridge](https://github.com/geographerj/iphone-bridge). It wraps the Messages interface in a native Rust window using [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) and uses iPhone Bridge for the underlying Bluetooth communication with an iPhone.
+MessagesBridge is an independent project created by **none2uJ**, with Claude used as an AI development assistant during parts of development. It is a Windows desktop front end for [iPhone Bridge](https://github.com/geographerj/iphone-bridge). It wraps the Messages interface in a native Rust window using [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) and uses iPhone Bridge for the underlying Bluetooth communication with an iPhone.
 
 > **Important:** MessagesBridge is not Apple's official Messages app and does not provide full iMessage or iCloud synchronization. It is an independent Windows client built on the Bluetooth services made available by iOS and the upstream iPhone Bridge project. See [What it does not support](#what-it-does-not-support) before installing.
 
@@ -150,6 +150,8 @@ Bug reports and pull requests are welcome. Include the Windows version, iOS vers
 
 MessagesBridge is an independent community project and is not affiliated with, endorsed by, or sponsored by Apple Inc. or Microsoft. **iPhone**, **iMessage**, **Messages**, **Windows**, and **Microsoft Edge WebView2** are names or marks belonging to their respective owners.
 
-## License
+## License and reposting
 
-No license file is currently included in this repository. Unless and until a license is added, all rights are reserved; do not assume the source is MIT-licensed or otherwise open for redistribution.
+MessagesBridge's original code, design, documentation, and media are protected by the custom [No-Repost License](LICENSE). You may download and use a personal copy and inspect the source, but you may **not repost, mirror, re-upload, re-host, redistribute, sell, or present this project or its original materials as your own** without prior written permission from the author.
+
+This is not an OSI-approved open-source license. Third-party dependencies and upstream components are subject to their own licenses and terms.
