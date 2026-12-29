@@ -36,10 +36,27 @@ Pin the people you talk to most. They stay at the top.
 
 </div>
 
-| Start something new. | Say it with emoji. | Make the call. |
-| :---: | :---: | :---: |
-| <img src="docs/media/contacts.png" alt="Contacts list in a new message"> | <img src="docs/media/emoji.png" alt="Emoji search"> | <img src="docs/media/call.png" alt="Call bar while calling a demo contact"> |
-| Pick anyone from your iPhone’s contacts. | Search by word and find the right one. | Calls start on your PC and run through your iPhone. |
+<div align="center">
+
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/h-new-dark.png"><img src="docs/media/h-new-light.png" width="315" alt="Start something new."></picture></p>
+
+Pick anyone from your iPhone’s contacts.
+
+<img src="docs/media/contacts.png" width="85%" alt="Contacts list in a new message">
+
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/h-emoji-dark.png"><img src="docs/media/h-emoji-light.png" width="250" alt="Say it with emoji."></picture></p>
+
+Search by word and find the right one.
+
+<img src="docs/media/emoji.png" width="85%" alt="Emoji search">
+
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/h-call-dark.png"><img src="docs/media/h-call-light.png" width="205" alt="Make the call."></picture></p>
+
+Calls start on your PC and run through your iPhone.
+
+<img src="docs/media/call.png" width="85%" alt="Call bar while calling a demo contact">
+
+</div>
 
 <div align="center"><sub>Screens show demo contacts and messages.</sub></div>
 
@@ -76,7 +93,7 @@ This keeps the Windows presentation layer separate from the Bluetooth transport.
 
 The repository currently contains the source code and installer definitions; it does **not** contain a ready-to-run `MessagesSetup.exe`. Check [Releases](https://github.com/none2uJ/iMessage4Windows/releases) for a packaged build when one is published.
 
-The full v0.18.2 source tree is already unpacked into the repository root. You can browse and build it directly without extracting a separate source ZIP. The original archive is retained as an optional snapshot, with its README at [docs/SOURCE-ARCHIVE-README.md](docs/SOURCE-ARCHIVE-README.md).
+The full v0.18.2 source tree is already unpacked into the repository root. You can browse and build it directly without extracting a separate source ZIP.
 
 ### Connect your iPhone
 
