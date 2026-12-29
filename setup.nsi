@@ -25,6 +25,7 @@ Section
   WriteRegStr HKCU "${KEY}" "DisplayName" "Messages"
   WriteRegStr HKCU "${KEY}" "DisplayIcon" "$INSTDIR\MessagesBridge.exe"
   WriteRegStr HKCU "${KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Messages" '"$INSTDIR\MessagesBridge.exe" --background'
   DetailPrint "Installing iPhone Bridge..."
   ExecWait 'powershell -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\install-bridge.ps1"' $0
   ${If} $0 != 0
@@ -37,6 +38,8 @@ SectionEnd
 Section Uninstall
   nsExec::Exec 'taskkill /F /IM MessagesBridge.exe'
   Sleep 500
+  ExecWait '"$INSTDIR\MessagesBridge.exe" --stop'
+  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Messages"
   Delete "$INSTDIR\MessagesBridge.exe"
   Delete "$INSTDIR\WebView2Loader.dll"
   Delete "$INSTDIR\Messages.exe"

@@ -6,8 +6,6 @@ pub struct Files {
     pub launcher: String,
     pub server: String,
     pub index: String,
-    /// Their original page, only when it still has to be saved.
-    pub classic: Option<String>,
 }
 
 fn changed(what: &str) -> String {
@@ -30,35 +28,52 @@ def open_window(extra=""):
     try:
         token = TOKEN_FILE.read_text(encoding="utf-8").strip()
     except OSError:
-        fail("Quit iPhone Bridge from the icon by the clock and start it again.")
+        fail("Messages could not reconnect. Restart your PC and try again.")
         return
     ctypes.windll.user32.AllowSetForegroundWindow(-1)
     subprocess.Popen(["{exe}", f"http://127.0.0.1:{{PORT}}/#t={{token}}{{extra}}"])
-
-
-def open_all_controls():
-    exe = next((b for b in BROWSERS if os.path.exists(b)), None)
-    url = f"http://127.0.0.1:{{PORT}}/classic#t={{TOKEN_FILE.read_text(encoding='utf-8').strip()}}"
-    if exe:
-        subprocess.Popen([exe, f"--app={{url}}", f"--user-data-dir={{HERE / 'data' / 'window-profile'}}"])
 
 
 "#
     )
 }
 
-fn strip_skin(page: &str) -> String {
-    match page.find("<style id=\"ourskin\">") {
-        Some(start) => match page[start..].find("</style>") {
-            Some(end) => format!("{}{}", &page[..start], &page[start + end + "</style>".len()..]),
-            None => page.to_string(),
-        },
-        None => page.to_string(),
+/// No icon by the clock: the bridge only waits to be told to stop.
+fn hide_tray(mut launcher: String) -> Result<String, String> {
+    if let Some(start) = launcher.find("    icon = pystray.Icon(") {
+        let end = start + launcher[start..].find("    if \"--background\"").ok_or_else(|| changed("tray icon"))?;
+        launcher.replace_range(start..end, "");
+        launcher = once(&launcher, "    icon.run()\n", "    stop.wait()\n", "tray loop")?;
     }
+    Ok(launcher.replace("(stop.set(), icon.stop())", "stop.set()"))
 }
 
-pub fn apply(launcher: &str, server: &str, index: &str, screen: &str, exe: &str) -> Result<Files, String> {
-    let classic = (!index.contains(MARK)).then(|| strip_skin(index));
+/// Takes the old screen's address out of a server we patched earlier.
+fn drop_classic(server: &str) -> String {
+    server
+        .replace("async def classic(request):\n    return web.FileResponse(HERE / \"static\" / \"classic.html\")\n\n\n", "")
+        .replace(" web.get(\"/classic\", classic),", "")
+}
+
+/// Pop-ups and Windows settings say Messages. Folders and registry keys keep their names.
+pub fn rename(text: &str) -> String {
+    let mut text = text.to_string();
+    for (old, new) in [
+        ("toast.show(\"iPhone Bridge\"", "toast.show(\"Messages\""),
+        ("\"DisplayName\", 0, winreg.REG_SZ, \"iPhone Bridge\"", "\"DisplayName\", 0, winreg.REG_SZ, \"Messages\""),
+        ("\"ApplicationName\": \"iPhone Bridge\"", "\"ApplicationName\": \"Messages\""),
+        ("\"URL:iPhone Bridge\"", "\"URL:Messages\""),
+        ("MessageBoxW(0, text, \"iPhone Bridge\"", "MessageBoxW(0, text, \"Messages\""),
+        ("fail(\"iPhone Bridge could not start.", "fail(\"Messages could not start."),
+    ] {
+        text = text.replace(old, new);
+    }
+    text
+}
+
+pub fn apply(launcher: &str, server: &str, _index: &str, screen: &str, exe: &str) -> Result<Files, String> {
+    let launcher = launcher.replace("\r\n", "\n");
+    let server = server.replace("\r\n", "\n");
 
     // replace from our earlier block (or their original function) up to the next function
     let start = launcher
@@ -67,34 +82,21 @@ pub fn apply(launcher: &str, server: &str, index: &str, screen: &str, exe: &str)
         .ok_or_else(|| changed("window code"))?;
     let end = start + launcher[start..].find("def already_running").ok_or_else(|| changed("window code"))?;
     let mut launcher = format!("{}{}{}", &launcher[..start], window_code(exe), &launcher[end..]);
-    if !launcher.contains("lambda: open_all_controls()") {
-        launcher = once(
-            &launcher,
-            "pystray.MenuItem(\"Quit\"",
-            "pystray.MenuItem(\"Calls, settings and file drop\", lambda: open_all_controls()),\n        pystray.MenuItem(\"Quit\"",
-            "tray menu",
-        )?;
-    }
-
     // closing our window asks the bridge to quit the same way its own Quit menu item does
     if !launcher.contains("server.quit_hook") {
         launcher = once(
             &launcher,
             "server.open_window_hook = open_window",
-            "server.open_window_hook = open_window\n    server.quit_hook = lambda: (stop.set(), icon.stop())",
+            "server.open_window_hook = open_window\n    server.quit_hook = lambda: stop.set()",
             "window hook",
         )?;
     }
 
-    let mut server = server.to_string();
+    launcher = rename(&hide_tray(launcher)?);
+
+    let mut server = drop_classic(&server);
     if !server.contains(MARK) {
-        server = once(
-            &server,
-            "async def photo(request):",
-            "# messages-ui\nasync def classic(request):\n    return web.FileResponse(HERE / \"static\" / \"classic.html\")\n\n\nasync def photo(request):",
-            "photo handler",
-        )?;
-        server = once(&server, "web.get(\"/\", index),", "web.get(\"/\", index), web.get(\"/classic\", classic),", "routes")?;
+        server = once(&server, "async def photo(request):", "# messages-ui\nasync def photo(request):", "photo handler")?;
     }
 
     if !server.contains("api_quit") {
@@ -107,7 +109,69 @@ pub fn apply(launcher: &str, server: &str, index: &str, screen: &str, exe: &str)
         server = once(&server, "web.get(\"/\", index),", "web.get(\"/\", index), web.post(\"/api/quit\", api_quit),", "routes")?;
     }
 
-    Ok(Files { launcher, server, index: screen.to_string(), classic })
+    let server = late_texts(rename(&server))?;
+
+    Ok(Files { launcher, server, index: screen.to_string() })
+}
+
+/// New texts pop up however late the iPhone hands them over (up to a day), oldest first.
+fn late_texts(mut server: String) -> Result<String, String> {
+    if !server.contains("# messages-ding") {
+        server = once(&server, "for m in new:\n", "for m in sorted(new, key=lambda m: m[\"ts\"]):  # messages-ding\n", "inbox loop")?;
+        server = once(
+            &server,
+            "and poll[\"last\"] and time.time() - m[\"ts\"] < 600:",
+            // at start-up only unread texts, and never on a first ever sync
+            "and time.time() - m[\"ts\"] < 86400 and ((poll[\"last\"] and time.time() - m[\"ts\"] < 600) or (known and not m.get(\"read\"))):",
+            "notification rule",
+        )?;
+    }
+    Ok(server)
+}
+
+const QUEUE: &str = r#"# messages-ding: one pop-up at a time, each with the Messages sound
+_queue = queue.Queue()
+
+
+def _worker():
+    while True:
+        args = _queue.get()
+        try:
+            _show(*args)
+            winsound.PlaySound(str(Path(__file__).parent / "static" / "ding.wav"),
+                               winsound.SND_FILENAME | winsound.SND_ASYNC | winsound.SND_NODEFAULT)
+        except Exception as e:
+            print("notification failed:", repr(e))
+        time.sleep(6)       # let this banner leave before the next one
+
+
+threading.Thread(target=_worker, daemon=True).start()
+
+
+def show(title, body="", buttons=(), reply_arg=None, on_action=None, group="msg"):
+    args = (title, body, buttons, reply_arg, on_action, group)
+    if group == "call":     # a call cannot wait, and keeps the Windows sound
+        _show(*args)
+    else:
+        _queue.put(args)
+
+
+def _show("#;
+
+/// The edits to toast.py.
+pub fn toast(text: &str) -> Result<String, String> {
+    let mut text = rename(&text.replace("\r\n", "\n"));
+    if !text.contains("# messages-ding") {
+        text = once(&text, "import appicon\n", "import appicon\nimport queue\nimport threading\nimport time\nimport winsound\n", "pop-up imports")?;
+        text = once(&text, "def show(", QUEUE, "pop-up function")?;
+        text = once(
+            &text,
+            "+ (f\"<actions>{actions}</actions>\"",
+            "+ (\"\" if group == \"call\" else '<audio silent=\"true\"/>')\n           + (f\"<actions>{actions}</actions>\"",
+            "pop-up sound",
+        )?;
+    }
+    Ok(text)
 }
 
 #[cfg(test)]
@@ -122,22 +186,25 @@ mod tests {
     #[test]
     fn patches_once_and_stays_put() {
         let screen = "<!-- messages-ui -->";
-        let page = read("static/index.html").replace("</head>", "<style id=\"ourskin\">x{}</style></head>");
+        let page = read("static/index.html");
         let exe = r"C:\Users\a b\Messages\MessagesBridge.exe";
         let a = apply(&read("launch.pyw"), &read("server.py"), &page, screen, exe).unwrap();
-        assert!(a.classic.as_ref().is_some_and(|c| !c.contains("ourskin") && c.contains("b-drop")));
+        assert!(!a.launcher.contains("pystray.Icon(") && !a.launcher.contains("icon.run()") && a.launcher.contains("stop.wait()"));
+        assert!(!a.server.contains("/classic") && !a.launcher.contains("open_all_controls"));
         let b = apply(&a.launcher, &a.server, &a.index, screen, exe).unwrap();
-        assert!(b.classic.is_none());
         assert_eq!((&a.launcher, &a.server), (&b.launcher, &b.server));
         let c = apply(&a.launcher, &a.server, &a.index, screen, r"D:\new\MessagesBridge.exe").unwrap();
         assert!(c.launcher.contains(r"D:\\new\\MessagesBridge.exe") && !c.launcher.contains("a b"));
         assert_eq!(c.launcher.matches("def open_window").count(), 1);
-        assert_eq!(c.launcher.matches("lambda: open_all_controls()").count(), 1);
         assert_eq!(c.launcher.matches("server.quit_hook").count(), 1);
         assert_eq!(c.server.matches("def api_quit").count(), 1);
+        let t = toast(&read("toast.py")).unwrap();
+        assert_eq!(t, toast(&t).unwrap());
+        assert!(c.server.contains("< 86400"));
         if let Ok(out) = std::env::var("OUT") {
             std::fs::write(format!("{out}/launch.pyw"), &c.launcher).unwrap();
             std::fs::write(format!("{out}/server.py"), &c.server).unwrap();
+            std::fs::write(format!("{out}/toast.py"), &t).unwrap();
         }
     }
 }

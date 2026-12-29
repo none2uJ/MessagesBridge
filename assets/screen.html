@@ -46,10 +46,17 @@ hr{border:0;border-top:1.5px solid #ddd;margin:14px 26px 11px}
 #chat{position:absolute;inset:0;background:#fff;z-index:5;transition:transform .45s cubic-bezier(.32,.72,0,1);transform:translateX(100%)}
 #chat.on{transform:none}
 #log{position:absolute;inset:0;overflow-y:auto;padding:190px 18px 110px;display:flex;flex-direction:column;gap:3px;scrollbar-width:none}
-#log div{max-width:75%;padding:9px 15px;border-radius:21px;background:#e9e9eb;font-size:19px;align-self:flex-start;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;flex:none}
+#log div{max-width:75%;padding:9px 15px;border-radius:21px;background:#e9e9eb;font-size:19px;align-self:flex-start;white-space:pre-wrap;overflow-wrap:anywhere;flex:none}
 #log .me{align-self:flex-end;background:#0a84ff;color:#fff}#log .st{background:none;color:#8a8a8e;font-size:13px;padding:0 4px}
 #log .new{animation:pop .4s cubic-bezier(.3,1.6,.5,1)}@keyframes pop{from{transform:translateY(30px) scale(.6);opacity:0}}
 input{border:0;background:none;outline:0;font:inherit;flex:1;min-width:0;user-select:text}
+img,svg,a,.av{-webkit-user-drag:none}
+.note1{position:absolute;left:50%;translate:-50%;top:50%;width:340px;z-index:40;padding:20px 22px 16px;border-radius:26px;background:#fff;box-shadow:0 14px 50px #00000030,0 0 0 1px #0000000d;display:flex;flex-direction:column;align-items:center;text-align:center;font-size:16px;line-height:22px;color:#8a8a8e;animation:n1 .22s cubic-bezier(.3,1.4,.5,1)}
+.note1 svg{width:36px;height:32px;fill:#8a8a8e;stroke:none;margin-bottom:10px}.note1 b{color:#6c6c70;font-weight:600}
+.note1 button{border:0;background:none;font-family:inherit;font-size:16px;font-weight:600;line-height:22px;color:#007aff;cursor:pointer;padding:2px 24px}
+@keyframes n1{from{opacity:0;scale:.92}}
+#sync{position:absolute;left:0;width:480px;top:884px;height:52px;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;background:#f2f2f4f0;backdrop-filter:blur(14px);border-top:1px solid #0000001f;border-bottom:1px solid #0000001f;font-size:14px;color:#3c3c43;animation:in .3s}
+#sync i{display:block;width:400px;height:3.5px;border-radius:2px;background:#0000000f;overflow:hidden}#sync u{display:block;height:100%;width:100%;background:#007aff;border-radius:2px;transform-origin:0 50%;transform:scaleX(0)}
 </style>
 <div id=grip style="position:fixed;right:0;bottom:0;width:16px;height:16px;cursor:nwse-resize;z-index:30"></div>
 <div id=s>
@@ -212,7 +219,7 @@ function log(){
   L.scrollTop=L.scrollHeight;
   if(live)for(const{key,n,fresh}of want){
    if(!fresh){const d=was.has(n)?was.get(n)-(n.offsetTop-L.scrollTop):0;
-    if(d)n.animate([{translate:`0 ${d}px`},{translate:"0 0"}],{duration:300,easing:"cubic-bezier(.25,.8,.3,1)"});continue}
+    if(d)n.animate([{translate:`0 ${d}px`},{translate:"0 0"}],{duration:260,easing:"cubic-bezier(.25,.8,.3,1)"});continue}
    if(key==="p")fly(n);
    else if(key==="ty"){n.style.transformOrigin="0 100%";n.animate([{transform:"scale(.2)",opacity:0},{transform:"scale(1.04)",opacity:1,offset:.8},{transform:"none"}],{duration:220,easing:"ease-out"})}
    else if(key.startsWith("st")){n.animate([{transform:"scale(.2)",opacity:0},{transform:"none",opacity:1}],{duration:280,easing:"cubic-bezier(.2,.8,.3,1)"})}
@@ -223,19 +230,21 @@ function log(){
 
  const due=[typing&&typing.until,hold>now&&hold,pend&&now-pend.at<=3000&&pend.at+3050].filter(Boolean);
  if(due.length)again(Math.max(0,Math.min(...due)-now)+10)}
-// the field fills blue, draws in from the left into a bubble, lifts away small and settles at full size
+// the field turns blue and glides into place as the bubble, in one continuous movement
 function fly(n){
- const L=$("log"),F=$("form"),C=$("chat"),g=n.cloneNode(true);
+ const L=$("log"),F=$("form"),C=$("chat"),g=el("fly"),t=document.createElement("span");
  const a={l:F.offsetLeft,t:F.offsetTop,w:F.offsetWidth,h:F.offsetHeight},b={l:n.offsetLeft,t:n.offsetTop-L.scrollTop,w:n.offsetWidth+1,h:n.offsetHeight};
- g.className="fly";g.textContent=n.textContent;C.append(g);n.style.visibility="hidden";
- const R=a.l+a.w,f=(l,top,w,h,bg,c,s,r,offset)=>({left:l+"px",top:top+"px",width:w+"px",height:h+"px",backgroundColor:bg,color:c,transform:`scale(${s})`,borderRadius:r+"px",offset});
- const hi=Math.max(a.h,b.h),low=a.t+a.h-hi;
- g.animate([f(a.l,a.t,a.w,a.h,"#fdfdfd","#000",1,25,0),
-  f(a.l,low,a.w,hi,"#4aa6f8","#fff",1,25,.24),
-  f(R-b.w*1.25,low,b.w*1.25,hi,"#2d95fa","#fff",1,22,.42),
-  f(b.l,b.t+(low-b.t)*.45,b.w,b.h,"#0a84ff","#fff",.76,21,.62),
-  f(b.l,b.t-3,b.w,b.h,"#0a84ff","#fff",1.04,21,.85),
-  f(b.l,b.t,b.w,b.h,"#0a84ff","#fff",1,21,1)],{duration:640,easing:"linear",fill:"forwards"}).onfinish=()=>{n.style.visibility="";g.remove()}}
+ // the text keeps its final width all the way, so it never re-wraps in flight
+ t.textContent=n.textContent;t.style.cssText=`flex:none;width:${b.w-30}px`;g.append(t);
+ Object.assign(g.style,{left:b.l+"px",top:b.t+"px",willChange:"translate,width,height"});C.append(g);n.style.visibility="hidden";
+ const out=(p,k)=>1-Math.pow(1-p,k),mix=(x,y,p)=>x+(y-x)*p,rgb=(x,y,p)=>`rgb(${x.map((v,i)=>Math.round(mix(v,y[i],p)))})`,K=[];
+ for(let i=0;i<=30;i++){const p=i/30,w=mix(a.w,b.w,out(p,4)),h=mix(a.h,b.h,out(p,4)),
+   right=mix(a.l+a.w,b.l+b.w,out(p,3)),
+   // rises with a very slight overshoot, then settles
+   y=1+1.9*Math.pow(p-1,3)+.9*Math.pow(p-1,2),top=mix(a.t,b.t,y),c=Math.min(1,p/.28);
+  K.push({offset:p,translate:`${right-w-b.l}px ${top-b.t}px`,width:w+"px",height:h+"px",borderRadius:mix(25,21,p)+"px",
+   backgroundColor:rgb([253,253,253],[10,132,255],c),color:rgb([0,0,0],[255,255,255],Math.min(1,p/.18))})}
+ g.animate(K,{duration:400,easing:"linear",fill:"forwards"}).onfinish=()=>{n.style.visibility="";g.remove()}}
 // the dots cross-fade into the message as the grey bubble takes its new width
 function fromDots(n){
  const w=n.offsetWidth,o=el("ty out","<i></i><i></i><i></i>"),L=$("log");
@@ -368,8 +377,16 @@ window.update=async d=>{
  const k=JSON.stringify(d.chats),changed=k!==JSON.stringify(chats);chats=d.chats;
  if(open&&d.open===open){msgs=history(open,d.msgs||[]);log();live=true}
  if(changed&&$("menu").hidden)render()};
-function alertBar(t){const e=el("g",'',"left:40px;right:40px;top:870px;padding:10px 18px;font-size:15px;z-index:30");e.textContent=t;$("s").append(e);setTimeout(()=>e.remove(),3500)}
-$("form").onsubmit=e=>{e.preventDefault();const v=$("msg").value.trim();if(!v||pending)return;pending=v;pend={chat:open,body:v,at:Date.now(),after:Math.max(0,...msgs.map(m=>m.id||0))};hold=pend.at+1100;$("msg").value="";arrow();save("d:"+open,"");const was=live;live=true;log();live=was||live;post({t:"send",chat:open,text:v})};
+// a notice in the style of the Messages warning label: triangle, grey text, blue button
+function alertBar(t){document.querySelector(".note1")?.remove();
+ const e=el("note1",'<svg viewBox="0 0 36 32"><path d="M14.6 3.1c1.500-2.600 5.300-2.600 6.800 0l13 22.500c1.500 2.600-.4 5.900-3.400 5.900H5c-3 0-4.900-3.300-3.400-5.9z"/><path d="M18 10v10" style="stroke:#fff;stroke-width:3.600;stroke-linecap:round;fill:none"/><circle cx="18" cy="25.500" r="2.300" style="fill:#fff"/></svg><span></span><button type=button>OK</button>');
+ const who=$("chat").classList.contains("on")?$("who").textContent.replace(/ ›$/,""):"",x=e.querySelector("span");
+ if(who&&t.startsWith(who)){const n=document.createElement("b");n.textContent=who;x.append(n,t.slice(who.length))}else x.textContent=t;
+ ($("chat").classList.contains("on")?$("chat"):$("s")).append(e);
+ const gone=()=>e.remove();e.querySelector("button").onclick=ev=>{ev.stopPropagation();gone()};setTimeout(gone,4500)}
+// nothing on the screen can be dragged out or highlighted with the mouse
+for(const n of["selectstart","dragstart","drop","dragover"])addEventListener(n,e=>e.preventDefault(),true);
+$("form").onsubmit=e=>{e.preventDefault();const v=$("msg").value.trim();if(!v||pending)return;pending=v;pend={chat:open,body:v,at:Date.now(),after:Math.max(0,...msgs.map(m=>m.id||0))};hold=pend.at+650;$("msg").value="";arrow();save("d:"+open,"");const was=live;live=true;log();live=was||live;post({t:"send",chat:open,text:v})};
 $("msg").oninput=()=>{save("d:"+open,$("msg").value);arrow()};
 $("back").onclick=()=>{$("chat").classList.remove("on");open="";pending="";pend=null;resetLog();render()};
 onmousedown=e=>{if(e.button)return;if(!$("menu").hidden&&!e.target.closest("#menu,#apps"))close();if(e.target.id=="grip")post({t:"size"});else if(e.target.closest(".drag")||(!e.target.closest("#compose,#contacts,#dim,label,#lights")&&e.clientY<$("s").getBoundingClientRect().top+130*$("s").getBoundingClientRect().height/1040&&!e.target.closest(".g,#menu,.row,input,button,#log div,.rb2,.act,.tabs,#callbar")))post({t:"drag"})};

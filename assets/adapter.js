@@ -9,22 +9,9 @@ const norm=n=>{const d=(n||"").replace(/\D/g,"");return (d.length===11&&d[0]==="
 const nums=new Map,read=new Map;let contacts=[],busy=null,again=false,online=null;
 function stamp(ts){const d=new Date(ts*1000),now=new Date,days=Math.round((new Date(now).setHours(0,0,0,0)-new Date(d).setHours(0,0,0,0))/864e5);
  return days<=0?d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}):days===1?"Yesterday":days<7?d.toLocaleDateString("en-US",{weekday:"long"}):d.toLocaleDateString("en-US",{month:"numeric",day:"numeric",year:"2-digit"})}
-// sent / received / tink. heard: what each thread looked like last time (null until the first load)
-let heard=null;
-function listen(threads){const next=new Map;let got=null;
- for(const t of threads){const key=norm(t.number),was=heard?.get(key),inTs=t.direction==="in"?t.ts:0;
-  next.set(key,{unread:t.unread,inTs:Math.max(inTs,was?.inTs||0)});
-  if(!heard||t.muted||Date.now()/1000-t.ts>600)continue;
-  if(was?!(t.unread>was.unread||inTs>was.inTs):!(t.unread&&inTs))continue;
-  const here=open&&nums.get(open)?.key===key&&!document.hidden&&document.hasFocus();
-  if(here)got=got||"received";else got="tink"}
- heard=next;
- // in the open chat the bubble arrives after the typing dots, so the sound waits for it
- if(got)setTimeout(()=>window.sfx(got),got==="received"?1100:0)}
 const contactFor=key=>contacts.find(c=>c.phones.some(p=>norm(p.number)===key));
 async function refreshOnce(){
  const threads=(await api("/api/threads")).filter(t=>!t.hidden&&!t.blocked);
- listen(threads);
  const list=[],used=new Set;
  const add=(name,number,preview,ts,unread)=>{const key=norm(number);if(list.some(c=>c.key===key))return;
   const title=used.has(name)?name+" ("+number+")":name;used.add(title);nums.set(title,{number,key});
@@ -88,6 +75,18 @@ async function status(){if(showing||!localStorage.signedInV8)return;
   if(!offline){gone=0;dismissed=false;return}
   gone=s.paired===false?3:gone+1;
   if(gone>=3&&!dismissed){showing=true;await window.showSetup(api,true);showing=false;dismissed=true;status()}}catch(e){}}
+// once per visit: fetch the contacts from the iPhone afresh, with a bar above the bottom buttons
+async function syncContacts(){
+ const bar=document.createElement("div");bar.id="sync";bar.innerHTML="<span>Syncing Contacts from iPhone…</span><i><u></u></i>";$("s").append(bar);
+ const line=bar.querySelector("u"),began=Date.now();
+ // the iPhone reports no progress, so the line slows as it goes and fills when the contacts arrive
+ const run=line.animate([{transform:"scaleX(0)"},{transform:"scaleX(.6)",offset:.2},{transform:"scaleX(.92)"}],{duration:30000,easing:"ease-out",fill:"forwards"});
+ const wait=ms=>new Promise(r=>setTimeout(r,ms));
+ try{contacts=await api("/api/contacts?refresh=1");await refresh();
+  await wait(Math.max(0,900-(Date.now()-began)));
+  const from=getComputedStyle(line).transform;run.cancel();line.animate([{transform:from},{transform:"scaleX(1)"}],{duration:250,fill:"forwards"});await wait(500)}
+ catch(e){console.error(e);run.cancel();bar.querySelector("span").textContent="Couldn’t sync contacts. Check Sync Contacts on your iPhone.";bar.querySelector("i").remove();await wait(4500)}
+ bar.remove()}
 (async()=>{
  // the very first time: no messages are loaded until the person has signed in
  const signIn=!localStorage.signedInV8;
@@ -99,12 +98,13 @@ async function status(){if(showing||!localStorage.signedInV8)return;
   document.getElementById("boot")?.remove()}
  try{contacts=await api("/api/contacts")}catch(e){}
  await refresh();
+ let synced=false;const visit=()=>{if(synced||offline||showing)return;synced=true;syncContacts()};
  if(signIn)window.reveal();
  const to=hp.get("to");
  if(to){let title=[...nums].find(([,n])=>n.key===norm(to))?.[0];
   if(!title){const c=contactFor(norm(to));title=c?c.name:to;nums.set(title,{number:to,key:norm(to)})}
   show(title);if(hp.get("body")){$("msg").value=hp.get("body")}}
- status();setInterval(refresh,3000);setInterval(status,5000);
+ status().then(visit);setInterval(refresh,3000);setInterval(()=>status().then(visit),5000);
  setInterval(async()=>{try{contacts=await api("/api/contacts")}catch(e){}},300000);
 })();
 })();

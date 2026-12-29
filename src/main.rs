@@ -28,6 +28,7 @@ use windows_sys::Win32::{
 };
 use wry::{WebContext, WebViewBuilder};
 
+const DING: &[u8] = include_bytes!("../assets/ding.wav");
 const PAGE: &str = include_str!(concat!(env!("OUT_DIR"), "/messages.html"));
 const ORIGIN: &str = "http://127.0.0.1:8791/";
 
@@ -67,8 +68,8 @@ fn running() -> bool {
     TcpStream::connect_timeout(&addr, Duration::from_millis(500)).is_ok()
 }
 
-/// Put this build's screen into iPhone Bridge, and make its tray icon and pop-ups open this exe.
-/// Closing the window stops iPhone Bridge too, so nothing arrives until Messages is opened again.
+/// Put this build's screen into iPhone Bridge, and make its pop-ups open this exe, with no icon or screen of its own.
+/// Ends iPhone Bridge, letting a text that is being sent finish.
 fn stop_bridge(app: &Path) {
     use std::io::{Read, Write};
     let addr = SocketAddr::from(([127, 0, 0, 1], 8791));
@@ -89,7 +90,22 @@ fn stop_bridge(app: &Path) {
         }
     }
     win::stop_listener(8791); // does nothing if it has already gone
-    note("closed, iPhone Bridge stopped");
+    note("iPhone Bridge stopped");
+}
+
+/// iPhone Bridge's installer leaves shortcuts that would open or auto-start it.
+fn remove_shortcuts() {
+    let var = |name: &str| env::var_os(name).map(PathBuf::from);
+    let menu = var("APPDATA").map(|d| d.join(r"Microsoft\Windows\Start Menu\Programs"));
+    let folders = [
+        menu.as_ref().map(|d| d.join("Startup")),
+        menu,
+        var("USERPROFILE").map(|d| d.join("Desktop")),
+        var("OneDrive").map(|d| d.join("Desktop")),
+    ];
+    for folder in folders.into_iter().flatten() {
+        let _ = fs::remove_file(folder.join("iPhone Bridge.lnk"));
+    }
 }
 
 fn set_up(app: &Path) -> Result<(), String> {
@@ -98,10 +114,9 @@ fn set_up(app: &Path) -> Result<(), String> {
     let read = |name: &str| fs::read_to_string(app.join(name)).map_err(|e| format!("{name}: {e}"));
     let (launcher, server, index) = (read("launch.pyw")?, read("server.py")?, read("static/index.html")?);
     let new = patch::apply(&launcher, &server, &index, PAGE, exe)?;
-    let code_changed = new.launcher != launcher || new.server != server;
-    if let Some(original) = &new.classic {
-        fs::write(app.join("static/classic.html"), original).map_err(|e| e.to_string())?;
-    }
+    let popups = read("toast.py")?;
+    let new_popups = patch::toast(&popups)?;
+    let code_changed = new.launcher != launcher || new.server != server || new_popups != popups;
     for (name, old, text) in [
         ("launch.pyw", &launcher, &new.launcher),
         ("server.py", &server, &new.server),
@@ -112,6 +127,12 @@ fn set_up(app: &Path) -> Result<(), String> {
         }
     }
     let _ = fs::remove_file(app.join("messages_window.py")); // the earlier Python window
+    let _ = fs::remove_file(app.join("static/classic.html")); // the old screen cannot be opened
+    if new_popups != popups {
+        fs::write(app.join("toast.py"), &new_popups).map_err(|e| format!("toast.py: {e}"))?;
+    }
+    fs::write(app.join("static/ding.wav"), DING).map_err(|e| format!("ding.wav: {e}"))?;
+    remove_shortcuts();
     if code_changed {
         win::stop_listener(8791); // restarted below with the new files
     }
@@ -197,10 +218,25 @@ fn already_open(handle: &Path, reopen: bool) -> bool {
     true
 }
 
+/// `--background` (at sign-in) starts iPhone Bridge with no window; `--stop` (uninstall) ends it.
 fn run() -> Result<(), String> {
     unsafe { SetCurrentProcessExplicitAppUserModelID(win::wide("Messages.iPhoneBridge").as_ptr()) };
     let home = env::var_os("USERPROFILE").ok_or("USERPROFILE is not set")?;
     let app = PathBuf::from(home).join("iPhoneBridge").join("app");
+    match env::args().nth(1).as_deref() {
+        Some("--stop") => {
+            stop_bridge(&app);
+            return Ok(());
+        }
+        Some("--background") => {
+            // nobody asked for a window, so a problem only goes to the log
+            if let Err(problem) = start_bridge(&app) {
+                note(&format!("background start failed: {problem}"));
+            }
+            return Ok(());
+        }
+        _ => {}
+    }
     let handle = app.join("data").join("messages-window.txt");
     // the tray icon and pop-ups pass the address to open; only our own server is accepted
     let asked = env::args().nth(1).filter(|a| a.starts_with(ORIGIN));
@@ -249,9 +285,7 @@ fn run() -> Result<(), String> {
         .map_err(|e| format!("The web view did not start (is Microsoft Edge WebView2 installed?): {e}"))?;
 
     note("window open");
-    let reopening = handle.with_file_name("messages-reopen.txt");
-    let _ = fs::remove_file(&reopening);
-    let mut closed = false;
+    let _ = fs::remove_file(handle.with_file_name("messages-reopen.txt"));
     events.run(move |event, _, flow| {
         *flow = ControlFlow::Wait;
         match event {
@@ -283,14 +317,9 @@ fn run() -> Result<(), String> {
             Event::WindowEvent { event: WindowEvent::CloseRequested, .. } => *flow = ControlFlow::Exit,
             _ => {}
         }
-        // the loop calls back once more while shutting down, so only act the first time
-        if *flow == ControlFlow::Exit && !closed {
-            closed = true;
+        // iPhone Bridge keeps running, so texts and calls still pop up
+        if *flow == ControlFlow::Exit {
             window.set_visible(false);
-            // a window closed only to reopen on a clicked number leaves the bridge running
-            if fs::remove_file(&reopening).is_err() {
-                stop_bridge(&app);
-            }
         }
     });
 }
