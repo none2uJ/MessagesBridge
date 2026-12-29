@@ -93,7 +93,7 @@ This keeps the Windows presentation layer separate from the Bluetooth transport.
 
 The repository currently contains the source code and installer definitions; it does **not** contain a ready-to-run `MessagesSetup.exe`. Check [Releases](https://github.com/none2uJ/iMessage4Windows/releases) for a packaged build when one is published.
 
-The full v0.18.2 source tree is already unpacked into the repository root. You can browse and build it directly without extracting a separate source ZIP.
+The full v0.18.3 source tree is already unpacked into the repository root. You can browse and build it directly without extracting a separate source ZIP.
 
 ### Connect your iPhone
 
