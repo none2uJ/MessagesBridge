@@ -1,4 +1,4 @@
-# Installs or repairs iPhone Bridge from github.com/geographerj/iphone-bridge. app\data is never touched.
+# Installs or repairs the Python Bluetooth transport component. app\data is never touched.
 param([string]$Dir = (Join-Path $env:USERPROFILE 'iPhoneBridge'))
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -24,10 +24,10 @@ function Find-Python {
     }
 }
 
-$tmp = Join-Path ([IO.Path]::GetTempPath()) ('iphone-bridge-' + [guid]::NewGuid().ToString('N'))
+$tmp = Join-Path ([IO.Path]::GetTempPath()) ('messagesbridge-transport-' + [guid]::NewGuid().ToString('N'))
 try {
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-    Log 'Setting up iPhone Bridge. This can take a few minutes. Keep this window open.'
+    Log 'Setting up the Bluetooth transport component. This can take a few minutes. Keep this window open.'
     $py = Find-Python
     if (-not $py) {
         Log 'Installing Python 3.13...'
@@ -37,7 +37,7 @@ try {
         if (-not $py) { throw 'Python did not install.' }
     }
     Log "Using $py"
-    Log 'Downloading iPhone Bridge...'
+    Log 'Downloading the Bluetooth transport component...'
     New-Item -ItemType Directory -Path $tmp | Out-Null
     Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/geographerj/iphone-bridge/archive/$commit.zip" -OutFile "$tmp\code.zip"
     Expand-Archive "$tmp\code.zip" $tmp

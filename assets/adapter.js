@@ -1,4 +1,4 @@
-// Feeds the Messages screen from iPhone Bridge. The screen itself is unchanged.
+// Feeds the Messages screen from the local Bluetooth transport service. The screen itself is unchanged.
 (()=>{
 // tells the window the page started; without this it loads the page again
 window.ipc&&window.ipc.postMessage("ready");

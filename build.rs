@@ -4,7 +4,7 @@ fn main() {
     println!("cargo:rerun-if-changed=assets");
     let out = PathBuf::from(env::var("OUT_DIR").unwrap());
 
-    // the page iPhone Bridge serves: the Messages screen followed by the adapter
+    // the local transport page: the Messages screen followed by the adapter
     let screen = fs::read_to_string("assets/screen.html").unwrap();
     let adapter = fs::read_to_string("assets/adapter.js").unwrap();
     let setup = fs::read_to_string("assets/setup.js").unwrap();

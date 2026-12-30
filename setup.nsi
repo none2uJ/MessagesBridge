@@ -26,15 +26,15 @@ Section
   WriteRegStr HKCU "${KEY}" "DisplayIcon" "$INSTDIR\MessagesBridge.exe"
   WriteRegStr HKCU "${KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Messages" '"$INSTDIR\MessagesBridge.exe" --background'
-  DetailPrint "Installing iPhone Bridge..."
+  DetailPrint "Installing Bluetooth transport component..."
   ExecWait 'powershell -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\install-bridge.ps1"' $0
   ${If} $0 != 0
-    Abort "iPhone Bridge was not installed. See MessagesSetup.log in your user folder."
+    Abort "The Bluetooth transport component was not installed. See MessagesSetup.log in your user folder."
   ${EndIf}
   Exec '"$INSTDIR\Messages.exe"'
 SectionEnd
 
-# iPhone Bridge and your saved messages are left in place
+# The Bluetooth transport component and your saved messages are left in place
 Section Uninstall
   nsExec::Exec 'taskkill /F /IM MessagesBridge.exe'
   Sleep 500

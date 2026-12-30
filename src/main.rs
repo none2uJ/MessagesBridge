@@ -1,5 +1,5 @@
-//! Messages: a native window for iPhone Bridge.
-//! The Bluetooth work is done by iPhone Bridge (Python), which this starts in the background.
+//! Messages: a native Windows client for the Bluetooth transport service.
+//! The Python service runs in the background and provides the local messaging API.
 #![windows_subsystem = "windows"]
 
 mod patch;
@@ -49,9 +49,9 @@ fn alert(text: &str) {
     }
 }
 
-/// The Python that iPhone Bridge was installed with.
+/// The Python runtime registered by the Bluetooth transport installer.
 fn pythonw() -> Result<PathBuf, String> {
-    // iPhone Bridge registers this command for sms: links: "pythonw.exe" "launch.pyw" "%1"
+    // The transport service registers this command for sms: links: "pythonw.exe" "launch.pyw" "%1"
     let linked = win::user_registry(r"Software\Classes\iPhoneBridge.url\shell\open\command", "")
         .and_then(|c| c.split('"').nth(1).map(PathBuf::from));
     let installed = ["3.14", "3.13"].iter().filter_map(|v| {
@@ -61,7 +61,7 @@ fn pythonw() -> Result<PathBuf, String> {
         .into_iter()
         .chain(installed)
         .find(|p| p.is_file())
-        .ok_or_else(|| "Python was not found. Run iPhone Bridge's installer again.".into())
+        .ok_or_else(|| "Python was not found. Run the Bluetooth component installer again.".into())
 }
 
 fn running() -> bool {
@@ -69,8 +69,8 @@ fn running() -> bool {
     TcpStream::connect_timeout(&addr, Duration::from_millis(500)).is_ok()
 }
 
-/// Put this build's screen into iPhone Bridge, and make its pop-ups open this exe, with no icon or screen of its own.
-/// Ends iPhone Bridge, letting a text that is being sent finish.
+/// Integrate this build's screen with the local Bluetooth service and route its pop-ups to this exe.
+/// Stops the service cleanly, letting a text that is being sent finish.
 fn stop_bridge(app: &Path) {
     use std::io::{Read, Write};
     let addr = SocketAddr::from(([127, 0, 0, 1], 8791));
@@ -91,10 +91,10 @@ fn stop_bridge(app: &Path) {
         }
     }
     win::stop_listener(8791); // does nothing if it has already gone
-    note("iPhone Bridge stopped");
+    note("Bluetooth transport service stopped");
 }
 
-/// iPhone Bridge's installer leaves shortcuts that would open or auto-start it.
+/// The transport installer leaves shortcuts that would open or auto-start the service.
 fn remove_shortcuts() {
     let var = |name: &str| env::var_os(name).map(PathBuf::from);
     let menu = var("APPDATA").map(|d| d.join(r"Microsoft\Windows\Start Menu\Programs"));
@@ -158,10 +158,10 @@ fn replace_older(handle: &Path) -> bool {
     changed
 }
 
-/// Make sure iPhone Bridge is running and return the address of our page.
+/// Make sure the Bluetooth transport service is running and return the address of our page.
 fn start_bridge(app: &Path) -> Result<String, String> {
     if !app.join("launch.pyw").is_file() {
-        return Err("iPhone Bridge is not installed. Get it from github.com/geographerj/iphone-bridge.".into());
+        return Err("The Bluetooth transport component is not installed. Run the setup installer to repair it.".into());
     }
     set_up(app)?;
     if !running() {
@@ -170,11 +170,11 @@ fn start_bridge(app: &Path) -> Result<String, String> {
             .arg("--background")
             .current_dir(app)
             .spawn()
-            .map_err(|e| format!("iPhone Bridge did not start: {e}"))?;
+            .map_err(|e| format!("The Bluetooth transport service did not start: {e}"))?;
         let began = Instant::now();
         while !running() {
             if began.elapsed() > Duration::from_secs(30) {
-                return Err("iPhone Bridge did not start. See app\\data\\bridge.log.".into());
+                return Err("The Bluetooth transport service did not start. See app\\data\\bridge.log.".into());
             }
             thread::sleep(Duration::from_millis(300));
         }
@@ -220,7 +220,7 @@ fn already_open(handle: &Path, reopen: bool) -> bool {
     true
 }
 
-/// `--background` (at sign-in) starts iPhone Bridge with no window; `--stop` (uninstall) ends it.
+/// `--background` (at sign-in) starts the Bluetooth transport service with no window; `--stop` (uninstall) ends it.
 fn run() -> Result<(), String> {
     unsafe { SetCurrentProcessExplicitAppUserModelID(win::wide("Messages.iPhoneBridge").as_ptr()) };
     let home = env::var_os("USERPROFILE").ok_or("USERPROFILE is not set")?;
@@ -247,7 +247,7 @@ fn run() -> Result<(), String> {
         note("a Messages window is already open, brought it forward");
         return Ok(());
     }
-    note("starting iPhone Bridge");
+    note("starting the Bluetooth transport service");
     let fresh = start_bridge(&app)?;
     note("bridge ready, making the window");
     let url = asked.unwrap_or(fresh);
@@ -332,7 +332,7 @@ fn run() -> Result<(), String> {
             Event::WindowEvent { event: WindowEvent::CloseRequested, .. } => *flow = ControlFlow::Exit,
             _ => {}
         }
-        // iPhone Bridge keeps running, so texts and calls still pop up
+        // The Bluetooth transport service keeps running, so texts and calls still pop up
         if *flow == ControlFlow::Exit {
             window.set_visible(false);
             // close the web view properly, or the next window can come up blank

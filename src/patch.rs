@@ -1,4 +1,4 @@
-//! The edits that put our screen into an installed iPhone Bridge. Text in, text out, so it can be tested anywhere.
+//! The edits that integrate our screen with the installed Bluetooth transport service. Text in, text out, so it can be tested anywhere.
 
 const MARK: &str = "messages-ui";
 
@@ -9,7 +9,7 @@ pub struct Files {
 }
 
 fn changed(what: &str) -> String {
-    format!("iPhone Bridge has changed ({what} not found). Nothing was changed.")
+    format!("The Bluetooth transport component has changed ({what} not found). Nothing was changed.")
 }
 
 fn once(text: &str, old: &str, new: &str, what: &str) -> Result<String, String> {
@@ -241,7 +241,7 @@ mod tests {
     use super::*;
 
     fn read(name: &str) -> String {
-        let root = std::env::var("BRIDGE").expect("set BRIDGE to an iPhone Bridge checkout");
+        let root = std::env::var("BRIDGE").expect("set BRIDGE to a Bluetooth transport source checkout");
         std::fs::read_to_string(format!("{root}/app/{name}")).unwrap()
     }
 

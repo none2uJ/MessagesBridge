@@ -68,7 +68,7 @@ Calls start on your PC and run through your iPhone.
 
 ## The fine print, up front.
 
-MessagesBridge is an independent project by **none2uJ**, with Claude used as an AI development assistant during parts of development. It is not made by Apple and does not connect to Apple’s iMessage or iCloud servers. It talks to a nearby iPhone over Bluetooth, using the upstream [iPhone Bridge](https://github.com/geographerj/iphone-bridge) project, so what it can do depends on what that connection allows. It is not a full iMessage implementation and does not sync your complete iPhone history. See [Known limitations](#known-limitations).
+MessagesBridge is an independent project by **none2uJ**, with Claude used as an AI development assistant during parts of development. It is not made by Apple and does not connect to Apple’s iMessage or iCloud servers. It talks to a nearby iPhone over Bluetooth through a separately installed Python transport service. The desktop application, interface and Windows integration are maintained in this repository. What works depends on the Bluetooth services exposed by the phone. It is not a full iMessage implementation and does not sync your complete iPhone history. See [Known limitations](#known-limitations).
 
 ## How it works
 
@@ -76,7 +76,7 @@ MessagesBridge is made up of three layers:
 
 1. **Windows application — Rust.** Creates the desktop window with [tao](https://github.com/tauri-apps/tao), hosts the interface with [wry](https://github.com/tauri-apps/wry), and renders it using Microsoft [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/).
 2. **Interface — HTML, CSS and JavaScript.** The front end lives in `assets/screen.html`, `assets/setup.js` and `assets/adapter.js`. The build script combines these assets for the native host.
-3. **iPhone connection — iPhone Bridge.** The app starts the upstream Python bridge and communicates with its local API at `127.0.0.1:8791`, using a per-run access token. The installer uses a pinned upstream revision recorded in `assets/install-bridge.ps1`.
+3. **Bluetooth transport — Python service.** The app starts the installed Python transport service and communicates with its local API at `127.0.0.1:8791`, using a per-run access token. The installer downloads a pinned compatible source revision recorded in `assets/install-bridge.ps1`.
 
 This keeps the Windows presentation layer separate from the Bluetooth transport.
 
@@ -86,7 +86,7 @@ This keeps the Windows presentation layer separate from the Bluetooth transport.
 - An iPhone with Bluetooth enabled and nearby.
 - Bluetooth hardware and a working driver on the PC.
 - Microsoft Edge WebView2 Runtime. Install the [Evergreen WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) if it is missing.
-- Internet access during initial setup to download the pinned iPhone Bridge source and install its Python dependencies.
+- Internet access during initial setup to download the pinned Python transport source and install its dependencies.
 - Python 3.13 or 3.14. The setup script checks for these versions and can install Python 3.13 through `winget` when neither is registered for the current Windows user.
 
 ## Installation
@@ -147,24 +147,24 @@ The alternate `patch_exe.py` path expects an original executable and matching `o
 
 ## Known limitations
 
-MessagesBridge inherits the capabilities and limitations of the Bluetooth-based iPhone Bridge layer.
+MessagesBridge inherits the capabilities and limitations of its Bluetooth transport layer.
 
-- Group conversations are not supported by the upstream Bluetooth message path.
+- Group conversations are not currently supported by the Bluetooth message path.
 - Image and other message attachments are not transferred as message attachments.
 - Messages sent directly from the iPhone are not necessarily reflected in the PC conversation history by the Bluetooth service.
-- This is not a complete import of the iPhone's historical message database. The upstream bridge documents that the phone initially exposes only a limited set of recent incoming messages; the app then maintains its own local history as it runs.
+- This is not a complete import of the iPhone's historical message database. The phone initially exposes only a limited set of recent incoming messages over Bluetooth; the app then maintains its own local history as it runs.
 - Bluetooth does not provide genuine iMessage read receipts. The UI's **Read** label means the other person has written back since the sent message; it should not be interpreted as Apple's read-receipt state.
 - Sending and calling require an active iPhone connection. Offline mode is for viewing conversations already saved locally.
 
-For transport-level details, see the [iPhone Bridge documentation](https://github.com/geographerj/iphone-bridge).
+Transport behavior is constrained by the Bluetooth services and data that the iPhone makes available to a paired PC.
 
 ## Privacy and local data
 
-- The Messages interface communicates with iPhone Bridge through a local endpoint bound to `127.0.0.1`, not a public network interface.
+- The Messages interface communicates with the local Bluetooth transport service through an endpoint bound to `127.0.0.1`, not a public network interface.
 - The app reads a per-run access token from the bridge's data folder and sends it with local API requests.
-- iPhone Bridge stores contacts, messages, settings and logs under `%USERPROFILE%\\iPhoneBridge\\app\\data`. The upstream project documents that this data is stored **unencrypted**. Anyone with access to that Windows account's files may be able to read it.
-- Initial setup requires internet access to fetch the pinned upstream source and install Python packages. This is separate from the local Bluetooth message transport.
-- The upstream bridge has an optional file-drop feature that can open a temporary HTTP endpoint on the local network when enabled. Review the [upstream privacy notes](https://github.com/geographerj/iphone-bridge) before enabling it.
+- The Python transport service stores contacts, messages, settings and logs under `%USERPROFILE%\\iPhoneBridge\\app\\data`. This data is stored **unencrypted**. Anyone with access to that Windows account's files may be able to read it.
+- Initial setup requires internet access to fetch the pinned transport source and install Python packages. This is separate from the local Bluetooth message transport.
+- The Python transport service includes an optional file-drop feature that can open a temporary HTTP endpoint on the local network when enabled. Review its behavior carefully before enabling it.
 - Never publish logs, database files, screenshots or support bundles containing real message contents, contact details or access tokens.
 
 ## Troubleshooting
@@ -176,7 +176,7 @@ For transport-level details, see the [iPhone Bridge documentation](https://githu
 | The iPhone does not connect | Re-check Windows Bluetooth pairing and the iPhone's Bluetooth device-sharing options. Keep the phone nearby. |
 | Messages stop updating | Close Phone Link's iPhone connection, then reconnect the phone. |
 | Sending or calling is unavailable | Confirm the iPhone is connected. These actions are not available in offline mode. |
-| The bridge starts but the UI is unavailable | Check the iPhone Bridge logs under `%USERPROFILE%\\iPhoneBridge\\app\\data`. |
+| The bridge starts but the UI is unavailable | Check the Python transport logs under `%USERPROFILE%\\iPhoneBridge\\app\\data`. |
 
 ## Project structure
 
@@ -184,11 +184,11 @@ For transport-level details, see the [iPhone Bridge documentation](https://githu
 | --- | --- |
 | `src/main.rs` | Native window, WebView2 startup, bridge lifecycle, window events and logging. |
 | `src/win.rs` | Windows account information, registry access and listener/process helpers. |
-| `src/patch.rs` | Applies the Messages screen integration to the installed iPhone Bridge files. |
+| `src/patch.rs` | Applies the Messages screen integration to the installed Bluetooth transport files. |
 | `assets/screen.html` | Main Messages interface, styling and interaction logic. |
 | `assets/setup.js` | First-run setup and reconnect flow. |
-| `assets/adapter.js` | Connects the page to iPhone Bridge's local API. |
-| `assets/install-bridge.ps1` | Downloads the pinned upstream bridge revision and installs its Python dependencies. |
+| `assets/adapter.js` | Connects the page to the local Bluetooth transport API. |
+| `assets/install-bridge.ps1` | Downloads the pinned Python transport revision and installs its dependencies. |
 | `build.rs` | Combines the front-end assets and embeds Windows resources. |
 | `setup.nsi` | NSIS installer definition. |
 | `open.nsi` | Launcher/repair helper build definition. |

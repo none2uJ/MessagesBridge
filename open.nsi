@@ -1,4 +1,4 @@
-# Messages.exe: repairs iPhone Bridge if any of its files were deleted, then opens Messages
+# Messages.exe: repairs the Bluetooth transport component if any of its files were deleted, then opens Messages
 Unicode true
 !include FileFunc.nsh
 Name "Messages"
@@ -27,7 +27,7 @@ Section
 repair:
   ExecWait 'powershell -NoProfile -ExecutionPolicy Bypass -File "$EXEDIR\install-bridge.ps1"' $0
   StrCmp $0 0 start
-  MessageBox MB_ICONSTOP "iPhone Bridge could not be repaired. See MessagesSetup.log in your user folder."
+  MessageBox MB_ICONSTOP "The Bluetooth transport component could not be repaired. See MessagesSetup.log in your user folder."
   Quit
 start:
   Exec '"$EXEDIR\MessagesBridge.exe" $1'
